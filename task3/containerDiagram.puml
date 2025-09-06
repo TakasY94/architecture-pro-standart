@@ -1,0 +1,56 @@
+@startuml
+!includeurl https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml
+
+Person(DepositManager, "Сотрудник отдела депозитов", "Принимает решение по заявкам")
+Person(CallManager, "Менеджер кол центра", "Фиксирует условия депозитов, рассказывает об условиях")
+Person(User, "Пользователь", "Клиент банка")
+
+System(SMSGate, "СМС шлюз", "Отправка СМС уведомлений")
+
+
+System_Boundary(InternetBank, "Интернет-банк") {
+  Container(WebUi, "Web UI", "Browser", "Веб интерфейс интернет банка")
+  Container(MobileUi, "Mobile App", "Kotlin/Swift", "Приложение интернет банка")
+  Container(InternetBankService, "Сервис Интернет-банка", "ASP.NET MVC 4.5", "Бизнес-логика интернет банка")
+  Container(InternetBankDB, "База данных ИБ", "MS SQL", "")
+  Container(Cache, "Кэш", "Redis", "Кэш для часто запрашиваемой информации")
+}
+
+System_Boundary(ABS, "АБС") {
+  Container(Gateway, "Api Gateway", "nginx", "Gateway для балансировки нагрузки и маршрутизации запросов")
+  Container(ABSClient, "АБС Клиент", "Delphi", "Десктопный клиент АБС")
+  Container(ABSService, "Сервис АБС", "PL/SQL", "Логика работы с банковскими счетами")
+  Container(ABSDB, "База данных АБС", "Oracle", "Хранит данные по депозитам, счетам и кредитам")
+  Container(ABSKafka, "Очередь сообщений", "Kafka", "Запись/чтение событий заявок на депозиты")
+
+    System_Boundary(DepositSystem, "Депозитная система") {
+      Container(DepositService, "Сервис депозитов", "ASP.NET", "Создаёт заявки на депозиты, хранит их состояние, предоставляет информацию о персональных ставках")
+      Container(DepositDB, "База данных депозитов", "MS SQL", "Хранит данные по заявкам на депозиты, персональным ставкам")
+    }
+}
+
+
+
+User --> WebUi : ""
+User --> MobileUi : ""
+WebUi <--> InternetBankService : "Получение инфы о депозитах, создания заявки на депозит"
+MobileUi <--> InternetBankService : ""
+InternetBankService --> InternetBankDB : ""
+InternetBankService --> Cache : ""
+InternetBankService --> SMSGate : ""
+SMSGate --> User : "Получение информации о заявке на депозит"
+
+InternetBankService --> Gateway : "REST/JSON"
+ABSClient --> ABSService : ""
+Gateway --> ABSService : ""
+ABSService --> ABSDB : ""
+
+DepositManager --> ABSClient : ""
+CallManager --> ABSClient : ""
+
+Gateway --> DepositService : ""
+DepositService --> DepositDB : ""
+
+ABSKafka <--> ABSService : ""
+DepositService <--> ABSKafka : "Асинхронное взаимодествие с ядром АБС"
+@enduml

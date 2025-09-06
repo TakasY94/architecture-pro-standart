@@ -1,0 +1,25 @@
+@startuml
+!includeurl https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml
+
+
+Person(CallManager, "Сотрудник кол центра", "Фиксирует условия депозитов, рассказывает об условиях")
+Person(ExternalCallManager, "Сотрудник партнёрского кол центра", "Фиксирует условия депозитов, рассказывает об условиях")
+Person(User, "Пользователь", "Клиент банка")
+
+
+System_Boundary(ABS, "АБС") {
+    System_Boundary(DepositSystem, "Депозитная система") {
+      Container(DepositService, "Сервис депозитов", "ASP.NET", "Создаёт заявки на депозиты, хранит их состояние, предоставляет информацию о персональных ставках")
+    }
+}
+System(CallCenterSystem, "Система кол-центра", "")
+System(ExternalFileSystem, "Файловое хранилище для партнёрского кол-центра", "")
+
+
+User --> CallManager : "Получение информации о депозитах"
+User --> ExternalCallManager : "Получение информации о депозитах"
+CallManager --> CallCenterSystem : "Смотрит информацию о депозитах"
+ExternalCallManager --> ExternalFileSystem : "Смотрит информацию о депозитах"
+ExternalFileSystem <-- DepositService : "Отправка файла с информацией о депозитах с необходимой переодичностью (в случае изменения ставок)"
+CallCenterSystem --> DepositService : "Запрос информации о депозитах с необходимой переодичностью"
+@enduml
