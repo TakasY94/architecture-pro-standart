@@ -1,0 +1,35 @@
+@startuml
+!includeurl https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml
+
+
+Person(CallManager, "Сотрудник кол центра", "Фиксирует условия депозитов, рассказывает об условиях")
+Person(ExternalCallManager, "Сотрудник партнёрского кол центра", "Фиксирует условия депозитов, рассказывает об условиях")
+Person(User, "Пользователь", "Клиент банка")
+
+
+System_Boundary(ABS, "АБС") {
+  Container(Gateway, "Api Gateway", "nginx", "Gateway для балансировки нагрузки и маршрутизации запросов")
+  Container(ABSService, "Сервис АБС", "PL/SQL", "Логика работы с банковскими счетами")
+  Container(ABSKafka, "Очередь сообщений", "Kafka", "Запись/чтение событий заявок на депозиты")
+
+    System_Boundary(DepositSystem, "Депозитная система") {
+      Container(DepositService, "Сервис депозитов", "ASP.NET", "Создаёт заявки на депозиты, хранит их состояние, предоставляет информацию о персональных ставках")
+      Container(DepositDB, "База данных депозитов", "MS SQL", "Хранит данные по заявкам на депозиты, персональным ставкам")
+    }
+}
+System(CallCenterSystem, "Система кол-центра", "")
+System(ExternalFileSystem, "Файловое хранилище для партнёрского кол-центра", "")
+
+
+User --> CallManager : "Получение информации о депозитах"
+User --> ExternalCallManager : "Получение информации о депозитах"
+CallManager --> CallCenterSystem : "Смотрит информацию о депозитах"
+ExternalCallManager --> ExternalFileSystem : "Смотрит информацию о депозитах"
+ExternalFileSystem <-- Gateway : "Отправка файла с информацией о депозитах с необходимой переодичностью (в случае изменения ставок)"
+CallCenterSystem --> Gateway : "[Web socket соединение] Запрос информации о депозитах с необходимой переодичностью (в случае изменения ставок)"
+Gateway --> DepositService : ""
+DepositService --> DepositDB : ""
+ABSService --> ABSKafka : ""
+ABSKafka --> DepositService : ""
+
+@enduml

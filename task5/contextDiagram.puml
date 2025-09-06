@@ -1,0 +1,28 @@
+@startuml
+!includeurl https://raw.githubusercontent.com/RicardoNiepel/C4-PlantUML/master/C4_Component.puml
+
+Person(DepositManager, "Сотрудник отдела кредитования", "Принимает решение по заявкам")
+Person(OfficeManager, "Сотрудник отделения банка", "Создаёт заявку/продолжает старую")
+Person(User, "Пользователь", "Клиент банка")
+
+System(InternetBank, "Интернет банк", "Информация о персональных предложениях, обработка заявок")
+System(SMSGate, "СМС шлюз", "Отправка СМС уведомлений")
+System(Site, "Сайт", "Показ предложений депозитов, оформление предварительной заявки на депозит")
+System(ABS, "АБС", "Учёт заявок, открытие депозитов, хранение информации по ставкам")
+System(LoanSystem, "Кредитный конвейер", "")
+System_Ext(ScoringSystem, "Система скоринга", "")
+
+
+User --> InternetBank : "Просмотр персональных предложений, подача заявки по кредиту"
+User --> Site : "Просмотр предложений, подача заявки по кредиту"
+User --> OfficeManager : "Подача заявки по кредиту"
+InternetBank --> ABS : "Регистрация заявки"
+Site --> ABS : "Регистрация заявки"
+OfficeManager --> ABS : "Регистрация заявки"
+ABS <--> LoanSystem : "Передача заявки"
+ABS --> SMSGate : ""
+SMSGate --> User : "Приглашение в банк/Уведомление о статусе заявки"
+LoanSystem --> ScoringSystem : "Запрос данных по кредитной истории, надёжности клиента"
+DepositManager --> LoanSystem : "Обработка заявки"
+
+@enduml
